@@ -225,6 +225,57 @@ public:
         return s + 1LL * sorted[i] * k;
     }
 };
+
+// 树状数组解决离线二维数点问题
+std::vector<i64> rectSum(std::vector<std::array<int, 3>>& pt, std::vector<std::array<int, 4>>& qs) {
+    int n = pt.size(), m = qs.size();
+    std::vector<i64> xs(n), ys(n);
+    for (int i = 0; i < n; i++) { // 得到点的坐标
+        xs[i] = pt[i][0];
+        ys[i] = pt[i][1];
+    }
+
+    rgs::sort(xs); xs.erase(rgs::unique(xs).begin(), xs.end());
+    rgs::sort(ys); ys.erase(rgs::unique(ys).begin(), ys.end());
+
+    auto lb = [](const auto& a, auto v) { 
+        return rgs::lower_bound(a, v) - a.begin();
+    };
+
+    auto ub = [](const auto& a, auto v) {
+        return rgs::upper_bound(a, v) - a.begin() - 1;
+    };
+
+    struct Ev {
+        int qid, sign, yl, yr;
+    };
+
+    std::vector<std::vector<Ev>> at(xs.size()); // 对这个点进行拆分
+    for (int i = 0; i < m; i++) {
+        auto& [xl, xr, yl, yr] = qs[i];
+        int a = lb(xs, xl), b = ub(xs, xr), c = lb(ys, yl), d = ub(ys, yr); 
+        if (a > b || c > d) continue;
+        if (a > 0) at[a - 1].push_back({i, -1, c, d}); // 输入每个点的权值
+        at[b].push_back({i, 1, c, d}); 
+    }
+
+    std::vector<std::vector<std::pair<int, i64>>> byX(n); // 点的下标
+    for (auto& p : pt) {
+        int xi = lb(xs, p[0]);
+        int yi = lb(ys, p[1]) + 1;
+        byX[xi].push_back({yi, p[2]}); // 这个位置有一个点权值为p2
+    }
+
+    std::vector<i64> ans(m); // 每个查询的答案
+    FenwickTree<i64> t(ys.size()); 
+    for (int i = 0; i < xs.size(); i++) {
+        for (auto& [yi, w] : byX[i]) t.update(yi, w);
+
+        for (auto& e : at[i])
+            ans[e.qid] += 1LL * e.sign * t.query(e.yl + 1, e.yr + 1);
+    }
+    return ans;
+}
 ```
 
 
