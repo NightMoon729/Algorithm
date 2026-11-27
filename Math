@@ -30,23 +30,16 @@ auto init = [] {
 #### 质因数分解
 ```cpp
 //质因数分解模板
-constexpr int MX = 1'000'001;
-bool is_prime[MX];
-vector<int> primes;
-auto init = [] {
-    ranges::fill(is_prime, true);
-    is_prime[0] = is_prime[1] = false; 
-    for (int i = 2; i < MX; i++) {
-        if (is_prime[i]) {
-            primes.push_back(i);
-            for (i64 j = 1LL * i * i; j < MX; j += i) is_prime[j] = false; 
-        }
-    }
+std::vector<int> prime_factors[MX];
+int init = [] {
+    for (int i = 2; i < MX; i++)
+        if (prime_factors[i].empty()) // i 是质数
+            for (int j = i; j < MX; j += i)  // i 的倍数 j 有质因子 i
+                prime_factors[j].push_back(i);
     return 0;
-}(); // O(nloglogn)
+}();
 
-//最小质因数模板
-constexpr int MX = 1'000'001;
+// 最小质因数模板
 int lpf[MX];
 int init = [] {
     for (int i = 2; i < MX; i++) 
@@ -219,7 +212,6 @@ i64 babyStepGiantStep(i64 a, i64 b, i64 p, i64 k) {
 ```
 
 # 组合数学
-
 #### 快速幂
 ```cpp
 //快速幂组合数模板
