@@ -182,8 +182,8 @@ public:
 class FenwickTree {
     std::vector<int>& sorted;
     int high_bit, n;
-    std::vector<int> cnt;
-    std::vector<i64> sum;
+    std::vector<int> cnt; // 记录个数
+    std::vector<i64> sum; // 记录大小
 public:
     explicit FenwickTree(std::vector<int>& sorted) :
         sorted(sorted),
@@ -191,7 +191,7 @@ public:
         cnt(sorted.size() + 1), n(sorted.size() + 1),
         sum(sorted.size() + 1) {}
     
-    void update(int i, int num) {
+    void update(int i, int num) { // 更新第i个元素num个
         auto val = sorted[i - 1];
         for (; i < n; i += i & -i) {
             cnt[i] += num;
@@ -199,7 +199,7 @@ public:
         }
     }
     
-    int kth(int k) {
+    int kth(int k) { // 位运算贪心求第k大
         int i = 0;
         for (int b = high_bit; b > 0; b >>= 1) {
             int nxt = i | b;
@@ -211,7 +211,7 @@ public:
         return sorted[i];
     }
     
-    i64 pre_sum(int k) {
+    i64 pre_sum(int k) { // 高位贪心求前缀和
         i64 s = 0;
         int i = 0;
         for (int b = high_bit; b > 0; b >>= 1) {
@@ -284,28 +284,13 @@ std::vector<i64> rectSum(std::vector<std::array<int, 3>>& pt, std::vector<std::a
 // zkw线段树
 template<typename T>
 class SegmentTree {
-    int n;
-    int M;                      //叶子起始下标（>= n 的 2 的幂）
+    int n, M;
     std::vector<T> tree;
+    T merge_val(const T& a, const T& b) const { return a + b; }
 
-    T merge_val(const T& a, const T& b) const { //合并两个数
-        return std::max(a, b);
-    }
+    void maintain(int o) { tree[o] = merge_val(tree[o * 2], tree[o * 2 + 1]); }
 
-    void maintain(int o) { //维护父亲节点
-        tree[o] = merge_val(tree[o * 2], tree[o * 2 + 1]);
-    }
-
-    //---------- 对内：传节点下标 ----------
-    void build(int o) { //自底向上建树，o 从 M-1 往下
-        for (; o >= 1; o--) maintain(o);
-    }
-
-    void pull_up(int o) { //从节点 o 一路维护到根
-        for (o >>= 1; o >= 1; o >>= 1) maintain(o);
-    }
-
-    T query_node(int l, int r) { //节点下标，半开区间 [l, r)
+    T query_node(int l, int r) const {
         bool has_l = false, has_r = false;
         T res_l{}, res_r{};
         for (; l < r; l >>= 1, r >>= 1) {
@@ -325,32 +310,22 @@ class SegmentTree {
         return merge_val(res_l, res_r);
     }
 public:
-    SegmentTree(int n, T init_val = 0) : SegmentTree(std::vector<T>(n, init_val)) {}
-
-    SegmentTree(const std::vector<T>& a)
-        : n(a.size()),
-          M(1 << std::bit_width(a.size() - 1)),
-          tree(2 << std::bit_width(a.size() - 1)) {
+    explicit SegmentTree(const std::vector<T>& a) : n(a.size()), M(1 << std::bit_width(a.size() - 1)), tree(2 << std::bit_width(a.size() - 1)) {
         for (int i = 0; i < n; i++) tree[M + i] = a[i];
-        build(M - 1);
+        for (int o = M - 1; o >= 1; o--) maintain(o);
     }
 
-    //---------- 对外：传数组下标 ----------
-    void set(int i, T v) { //单点赋值
-        tree[M + i] = v;
-        pull_up(M + i);
+    T query(int L, int R) const {
+        if (L > R) return T{};
+        return query_node(L + M, R + M + 1);
     }
 
-    void add(int i, T v) { //单点加（仅当 merge_val 是加法）
-        tree[M + i] += v;
-        pull_up(M + i);
+    void update(int i, T v) {
+        tree[M + i] = merge_val(tree[M + i], v);
+        for (int o = (M + i) >> 1; o >= 1; o >>= 1) maintain(o);
     }
 
     T get(int i) const { return tree[M + i]; }
-
-    T query(int L, int R) { //闭区间 [L, R]
-        return query_node(L + M, R + M + 1);
-    }
 };
 
 
