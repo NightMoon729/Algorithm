@@ -251,7 +251,10 @@ i64 lucas(i64 n, i64 k, int mod) {
 ```
 
 #### 卡特兰数
-$C_n = \frac{1}{n+1}\binom{2n}{n}$
+**$$C_n = \frac{1}{n+1}\binom{2n}{n}$$**
+
+#### 范德蒙德卷积
+**$$\sum_{k}\binom{m}{k}\binom{n}{r-k}=\binom{m+n}{r}$$**
 
 #### 莫比乌斯函数
 ``` cpp
