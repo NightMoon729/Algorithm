@@ -241,6 +241,9 @@ i64 comb(int n, int m) {
 }
 ```
 
+#### 卡特兰数
+**$$C_n = \frac{1}{n+1}\binom{2n}{n}$$**
+
 #### lucas定理
 ```cpp
 //lucas定理(处理模数m <= n or k的问题)
@@ -250,8 +253,17 @@ i64 lucas(i64 n, i64 k, int mod) {
 }
 ```
 
-#### 卡特兰数
-**$$C_n = \frac{1}{n+1}\binom{2n}{n}$$**
+#### 第一类斯特林数
+``` cpp
+std::vector<std::vector<i64>> stirling1(int n) {
+    std::vector s(n + 1, std::vector<i64>(n + 1));
+    s[0][0] = 1;
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= i; j++)
+            s[i][j] = (s[i - 1][j - 1] + s[i - 1][j] * (i - 1)) % mod;
+    return s;
+}
+```
 
 #### 范德蒙德卷积
 **$$\sum_{k}\binom{m}{k}\binom{n}{r-k}=\binom{m+n}{r}$$**
