@@ -22,6 +22,7 @@ public:
 };
 ```
 
+
 #### 并查集
 ```cpp
 //普通并查集模板
@@ -91,6 +92,7 @@ public:
 };
 ```
 
+
 #### st表
 ```cpp
 // 普通st表
@@ -102,7 +104,7 @@ public:
         int n = nums.size(), w = std::bit_width((u32)n);
         st_max.resize(w, std::vector<T>(n));
         for (int j = 0; j < n; j++) st_max[0][j] = nums[j];
-        for (int i = 1; i < w; i++) 
+        for (int i = 1; i < w; i++)
             for (int j = 0; j <= n - (1 << i); j++) 
                 st_max[i][j] = std::max(st_max[i - 1][j], st_max[i - 1][j + (1 << (i - 1))]);
     }
@@ -149,6 +151,7 @@ public:
     }
 };
 ```
+
 
 #### 树状数组
 ``` cpp
@@ -276,53 +279,38 @@ std::vector<i64> rectSum(std::vector<std::array<int, 3>>& pt, std::vector<std::a
 }
 ```
 
+
 #### 线段树
 ``` cpp
 // zkw线段树
-template<typename T>
+template <typename T>
 class SegmentTree {
     int n, M;
     std::vector<T> tree;
-    T merge_val(const T& a, const T& b) const { return a + b; }
 
     void maintain(int o) { tree[o] = merge_val(tree[o * 2], tree[o * 2 + 1]); }
 
-    T query_node(int l, int r) const {
-        bool has_l = false, has_r = false;
-        T res_l{}, res_r{};
-        for (; l < r; l >>= 1, r >>= 1) {
-            if (l & 1) {
-                res_l = has_l ? merge_val(res_l, tree[l]) : tree[l];
-                has_l = true;
-                l++;
-            }
-            if (r & 1) {
-                r--;
-                res_r = has_r ? merge_val(tree[r], res_r) : tree[r];
-                has_r = true;
-            }
-        }
-        if (!has_l) return res_r;
-        if (!has_r) return res_l;
-        return merge_val(res_l, res_r);
-    }
+    T merge_val(T a, T b) const {return std::min(a, b);}
 public:
-    explicit SegmentTree(const std::vector<T>& a) : n(a.size()), M(1 << std::bit_width(a.size() - 1)), tree(2 << std::bit_width(a.size() - 1)) {
+    explicit SegmentTree(const std::vector<T>& a) : n(a.size()),
+    M(1 << std::bit_width(a.size() - 1)), tree(2 << std::bit_width(a.size() - 1)) {
         for (int i = 0; i < n; i++) tree[M + i] = a[i];
         for (int o = M - 1; o >= 1; o--) maintain(o);
     }
 
-    T query(int L, int R) const {
-        if (L > R) return T{};
-        return query_node(L + M, R + M + 1);
+    T query(int l, int r) const {
+        T res = INF;
+        for (l += M, r += M + 1; l < r; l >>= 1, r >>= 1) {
+            if (l & 1) res = merge_val(res, tree[l++]);
+            if (r & 1) res = merge_val(res, tree[--r]);
+        }
+        return res;
     }
 
     void update(int i, T v) {
         tree[M + i] = merge_val(tree[M + i], v);
         for (int o = (M + i) >> 1; o >= 1; o >>= 1) maintain(o);
     }
-
-    T get(int i) const { return tree[M + i]; }
 };
 
 //lazy线段树
