@@ -22,7 +22,6 @@ public:
 };
 ```
 
-
 #### 并查集
 ```cpp
 //普通并查集模板
@@ -92,7 +91,6 @@ public:
 };
 ```
 
-
 #### st表
 ```cpp
 // 普通st表
@@ -109,7 +107,7 @@ public:
                 st_max[i][j] = std::max(st_max[i - 1][j], st_max[i - 1][j + (1 << (i - 1))]);
     }
     
-    int query_max(int l, int r) {
+    T query_max(int l, int r) {
         int k = std::bit_width((u32)r - l + 1) - 1;
         return std::max(st_max[k][l], st_max[k][r - (1 << k) + 1]);
     }
@@ -151,7 +149,6 @@ public:
     }
 };
 ```
-
 
 #### 树状数组
 ``` cpp
@@ -278,7 +275,6 @@ std::vector<i64> rectSum(std::vector<std::array<int, 3>>& pt, std::vector<std::a
     return ans;
 }
 ```
-
 
 #### 线段树
 ``` cpp
