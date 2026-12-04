@@ -22,7 +22,6 @@ public:
 };
 ```
 
-
 #### 并查集
 ```cpp
 //普通并查集模板
@@ -92,16 +91,16 @@ public:
 };
 ```
 
-
 #### st表
 ```cpp
 // 普通st表
+template <typename T>
 class SparseTable {
-    std::vector<std::vector<int>> st_max;
+    std::vector<std::vector<T>> st_max;
 public:
-    SparseTable(std::vector<int>& nums) {
+    SparseTable(std::vector<T>& nums) {
         int n = nums.size(), w = std::bit_width((u32)n);
-        st_max.resize(w, std::vector<int>(n));
+        st_max.resize(w, std::vector<T>(n));
         for (int j = 0; j < n; j++) st_max[0][j] = nums[j];
         for (int i = 1; i < w; i++) 
             for (int j = 0; j <= n - (1 << i); j++) 
@@ -150,7 +149,6 @@ public:
     }
 };
 ```
-
 
 #### 树状数组
 ``` cpp
@@ -278,7 +276,6 @@ std::vector<i64> rectSum(std::vector<std::array<int, 3>>& pt, std::vector<std::a
 }
 ```
 
-
 #### 线段树
 ``` cpp
 // zkw线段树
@@ -327,7 +324,6 @@ public:
 
     T get(int i) const { return tree[M + i]; }
 };
-
 
 //lazy线段树
 template<typename T, typename F>
@@ -421,7 +417,6 @@ public:
     }
 };
 ```
-
 
 #### 莫队
 ``` cpp
