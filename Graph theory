@@ -33,7 +33,7 @@ std::vector<int> topologicalSort(int n, std::vector<std::vector<int>>& edges) {
 
 #### dijkstra
 ``` cpp 
-std::vector<i64> shortestPathDijkstra(int n, std::vector<std::vector<int>>& edges, int start) {
+std::vector<i64> Dijkstra(int n, std::vector<std::vector<int>>& edges, int start) {
     std::vector<std::vector<std::pair<int, int>>> g(n); // 邻接表
     for (auto& e : edges) {
         int x = e[0], y = e[1], wt = e[2];
@@ -64,17 +64,26 @@ std::vector<i64> shortestPathDijkstra(int n, std::vector<std::vector<int>>& edge
 
 #### 最小生成树 (kruskal算法)
 ``` cpp
-int mstKruskal(int n, std::vector<std::array<int, 3>>& edges) {
-    std::ranges::sort(edges, [](const auto& a, const auto& b) { return a[2] < b[2]; });
-    UnionFind<int> uf(n);
-    i64 sum = 0;
-    int cntE = 0;
-    for (auto [u, v, w] : edges)
-        if (!uf.is_same(u, v)) {
-            uf.merge(u, v, 0);
-            sum += w, cntE++;
+int mstKruskal(int n, std::vector<std::array<int,3>>& edges) {
+    std::ranges::sort(edges, [](const auto &a, const auto &b) {
+        return a[2] < b[2];
+    });
+    std::vector<int> fa(n);
+    std::ranges::iota(fa, 0);
+    auto find = [&](this auto&& find, int x) -> int {
+        return fa[x] == x ? x : fa[x] = find(fa[x]);
+    };
+    int sum = 0, cntE = 0;
+    for (auto [u, v, w]: edges) {
+        int fu = find(u), fv = find(v);
+        if (fu != fv) {
+            fa[fu] = fv;
+            sum += w;
+            cntE++;
         }
-    return cntE < n - 1 ? -1 : sum;
+    }
+    if (cntE < n - 1) return -1;
+    return sum;
 } // O(mlogm)
 ```
 
@@ -180,6 +189,89 @@ struct Dinic {
         }
         return ans;
     }
+}; // O(n^2m)
+```
+
+#### *费用流
+```cpp
+// 费用流SPFA
+struct MCMF_SPFA {
+    int s, t, n;
+    i64 mincost = 0, maxcost = 0,maxflow = 0;
+    vector<vector<node2>> g;
+    vector<i64> dist;
+    vector<int> enter, update, cur; // 当前弧优化
+    MCMF_SPFA(int n, int s, int t) : cur(n), n(n), update(n), g(n), dist(n), enter(n), s(s), t(t) {}
+
+    void addEdge(int u, int v, i64 cap, i64 cost) {
+        g[u].push_back({v, int(g[v].size()), cap, cost});
+        g[v].push_back({u, int(g[u].size() - 1), 0, -cost});
+    }
+
+    pair<i64, i64> work() {
+        mincost = 0;
+        maxflow = 0;     
+        while (spfa()) {
+            rgs::fill(cur, 0); // 重置当前弧
+           // 一次SPFA后，多路增广把所有最短路的流量送满
+           while (i64 f = dfs(s, INF)) {
+               maxflow += f;
+           }
+       }
+       return {maxflow,mincost};
+    }
+
+    i64 dfs(int u, i64 limit){
+        if(u == t) return limit;
+        i64 flow = 0;
+        enter[u] = 1;
+        for(int i = cur[u]; i < g[u].size(); i++){
+            cur[u] = i;
+            auto &[v, rev, cap, cost] = g[u][i];
+            if (enter[v] || cap <= 0 || dist[v] != dist[u] + cost) continue;
+            i64 f = dfs(v,min(limit, cap));
+            if(f > 0) {
+                flow += f;
+                limit -= f;
+                cap -= f;
+                g[v][rev].cap += f;
+                mincost += f * cost;
+            }
+            if(limit <= 0){
+                enter[u] = 0;
+                return flow;
+            }
+        }
+        enter[u] = 0;
+        return flow;
+    }
+
+    bool spfa(){
+        rgs::fill(dist, INF);
+        rgs::fill(enter, 0);
+        rgs::fill(update, 0);
+        dist[s] = 0;
+        queue<int> p;
+        p.push(s);
+        while(!p.empty()) {
+            int u = p.front();
+            p.pop();
+            enter[u] = 0;
+            for (int i = 0 ; i < g[u].size(); i++) {
+                auto [v, rev, cap, cost] = g[u][i];
+                if (cap > 0 && dist[v] > dist[u] + cost) {
+                    dist[v] = dist[u] + cost;
+                    if (!enter[v]) {
+                        update[v]++;
+                        if(update[v] > n) return false;
+                        enter[v] = 1;
+                        p.push(v);
+                    }
+                }
+            }
+        }
+        return dist[t] != INF;
+    }
 };
 ```
 
@@ -190,51 +282,48 @@ class TreeAncestor {
     std::vector<int> depth;
     std::vector<std::vector<int>> pa;
 public:
-    TreeAncestor(std::vector<std::array<int, 2>>& edges, int root) {
-        int n = edges.size() + 1;
-        int m = std::bit_width((u32)n); // n 的二进制长度
+    TreeAncestor (std::vector<std::array<int, 2>> edges, int root) {
+        int n = edges.size() + 1, m = std::bit_width((u32)n);
         std::vector<std::vector<int>> g(n);
-        for (auto& [x, y] : edges) { // 节点编号从 0 开始
-            g[x].push_back(y);
-            g[y].push_back(x);
+        for (auto& [u, v] : edges) {
+            g[u].push_back(v);
+            g[v].push_back(u);
         }
 
         depth.resize(n);
         pa.resize(n, std::vector<int>(m, -1));
-        auto dfs = [&](this auto&& dfs, int x, int fa) -> void {
-            pa[x][0] = fa;
-            for (int y : g[x]) {
-                if (y != fa) {
-                    depth[y] = depth[x] + 1;
-                    dfs(y, x);
-                }
+        auto dfs = [&](auto&& self, int u, int fa) -> void {
+            pa[u][0] = fa;
+            for (auto& v : g[u]) {
+                if (v == fa) continue;
+                depth[v] = depth[u] + 1;
+                self(self, v, u);
             }
         };
-        dfs( root, -1);
+        dfs(dfs, root, -1);
 
         for (int i = 0; i < m - 1; i++)
-            for (int x = 0; x < n; x++)
-                if (int p = pa[x][i]; p != -1) pa[x][i + 1] = pa[p][i];
+            for (int u = 0; u < n; u++)
+                if (int p = pa[u][i]; p != -1) pa[u][i + 1] = pa[p][i];
     }
 
     int get_kth_ancestor(int node, int k) {
-        for (; k; k &= k - 1) node = pa[node][std::countr_zero((u32)k)];
+        for (; k; k &= k - 1) node = pa[node][std::countr_zero(u32(k))];
         return node;
     }
 
-    // 返回 x 和 y 的最近公共祖先（节点编号从 0 开始）
-    int get_lca(int x, int y) {
-        if (depth[x] > depth[y]) std::swap(x, y);
-        y = get_kth_ancestor(y, depth[y] - depth[x]); // 使 y 和 x 在同一深度
-        if (y == x) return x;
-        for (int i = pa[x].size() - 1; i >= 0; i--) {
-            int px = pa[x][i], py = pa[y][i];
-            if (px != py) {
-                x = px;
-                y = py; // 同时往上跳 2^i 步
+    int get_lca(int u, int v) {
+        if (depth[u] > depth[v]) std::swap(u, v);
+        v = get_kth_ancestor(v, depth[v] - depth[u]);
+        if (u == v) return u;
+        for (int i = pa[u].size() - 1; i >= 0; i--) {
+            int pu = pa[u][i], pv = pa[v][i];
+            if (pu != pv) {
+                u = pu;
+                v = pv;
             }
         }
-        return pa[x][0];
+        return pa[u][0];
     }
 };
 ```
