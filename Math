@@ -73,7 +73,7 @@ i64 crt(const std::vector<i64>& b, const std::vector<i64>& m) {
     i64 res = 0; //最终构造的答案
     for (int i = 0; i < m.size(); i++) {
         i64 mi = m[i]; //模数
-        i64 Mi = M / mi; //要构建一个除了自己其他的都是0的数要用到所有的数
+        i64 Mi = M / mi; //要构建一个除了自己其他的都是1的数要用到所有的数
         i64 inv, y; //模意义上的逆元
         exgcd(Mi, mi, inv, y); //用到了扩展欧几里得
         res = (i64)(((i128)res + (i128)b[i] * Mi % M * inv) % M);
@@ -129,7 +129,6 @@ int calaPhi(int n) {
     return res;
 } //O(sqrt(n))
 
-
 //预处理1 ~ MX的欧拉函数
 int initPhi[MX];
 auto init = [] {
@@ -142,7 +141,6 @@ auto init = [] {
     return 0;
 }(); //O(nloglogn)
 
-
 //扩展欧拉定理: 计算 a ^ b % mod, 不需要gcd(a, b) = 1
 int exPhi(int a, int b, int m) {
     int phi = calaPhi(m);       // 计算 φ(m)
@@ -150,7 +148,6 @@ int exPhi(int a, int b, int m) {
         b = b % phi + phi;      // 降幂：b mod φ(m) + φ(m)
     return qpow(a, b, m);       // 快速幂计算 a^b mod m
 } // O(sqrt(m) + logb)
-
 
 bool parse_mod(std::string s, i64& n, int m) {
     bool flg = false;
@@ -211,6 +208,80 @@ i64 babyStepGiantStep(i64 a, i64 b, i64 p, i64 k) {
 } // O(sqrt(n))
 ```
 
+#### 欧拉公式(计算弧度制角度)
+\[\boxed{e^{i\theta}=\cos\theta+i\sin\theta}\]
+
+#### 快速傅里叶变换(FFT)
+``` cpp
+struct fft {
+    int n;
+    std::vector<std::complex<f64>> omega;
+    std::vector<std::complex<f64>> omegaInv;
+
+    explicit fft(int n) : n(n), omega(n), omegaInv(n) {
+        for (int i = 0; i < n; i++) {
+            f64 angle = 2.0 * acos(-1.0) * i / n; // 欧拉公式的角度(acos(-1)就是pi)
+            f64 s = sin(angle), c = cos(angle);
+            omega[i] = std::complex<f64>(c, s);
+            omegaInv[i] = std::complex<f64>(c, -s);
+        }
+    }
+
+    void transform(std::vector<std::complex<f64>>& a, const std::vector<std::complex<f64>>& omega) {
+        int n = this->n;
+        for (int i = 0, j = 0; i < n; i++) {
+            if (i > j) std::swap(a[i], a[j]);
+
+            for (int l = n / 2; ; l /= 2) {
+                j ^= l;
+                if (j >= l) break;
+            }
+        }
+
+        for (int l = 2; l <= n; l *= 2) {
+            int m = l / 2;
+            for (int st = 0; st < n; st += l) {
+                auto b = a.begin() + st; // 访问时相当于 + st
+                for (int i = 0; i < m; i++) {
+                    std::complex<f64> v = omega[n / l * i] * b[m + i];
+                    b[m + i] = b[i] - v;
+                    b[i] += v;
+                }
+            }
+        }
+    }
+
+    void dft(std::vector<std::complex<f64>>& a) { // 系数转值
+        transform(a, omega);
+    }
+
+    void idft(std::vector<std::complex<f64>>& a) { // 值转系数
+        transform(a, omegaInv);
+        std::complex<f64> cn((f64)(n), 0);
+        for (int i = 0; i < a.size(); i++) a[i] /= cn;
+    }
+};
+
+std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& b) { // 获得多项式乘法的乘积
+    int n = a.size(), m = b.size();
+    int k = 1 << std::bit_width((u32)(n + m - 1)); // 2的幂
+    std::vector<std::complex<f64>> A(k); 
+    for (int i = 0; i < n; i++) A[i] = std::complex<f64>((f64)a[i], 0);
+
+    std::vector<std::complex<f64>> B(k);
+    for (int i = 0; i < m; i++) B[i] = std::complex<f64>((f64)b[i], 0);
+
+    fft t(k);
+    t.dft(A), t.dft(B);
+    for (int i = 0; i < k; i++) A[i] *= B[i];
+    t.idft(A);
+
+    std::vector<int> res(n + m - 1);
+    for (int i = 0; i < n + m - 1; i++) res[i] = (int)std::round(A[i].real());
+    return res;
+}
+```
+
 # 组合数学
 #### 快速幂
 ```cpp
@@ -253,16 +324,19 @@ i64 lucas(i64 n, i64 k, int mod) {
 }
 ```
 
-#### 第一类斯特林数
+#### 斯特林数
 ``` cpp
-std::vector<std::vector<i64>> stirling1(int n) {
-    std::vector s(n + 1, std::vector<i64>(n + 1));
+// 普通递归版
+static constexpr int N = 100'000;
+static constexpr int K = 500;
+int s[N + 1][K + 1];
+auto init = []() {
     s[0][0] = 1;
-    for (int i = 1; i <= n; i++)
-        for (int j = 1; j <= i; j++)
-            s[i][j] = (s[i - 1][j - 1] + s[i - 1][j] * (i - 1)) % mod;
-    return s;
-}
+    for (int i = 1; i <= N; i++)
+        for (int j = 1; j <= std::min(i, K); j++) // 第二类*j
+            s[i][j] = (s[i - 1][j - 1] + s[i - 1][j] * (i - 1)) % MOD; // 新建一个圆排列 or 插入原有的圆排列
+    return 0;
+}();
 ```
 
 #### 范德蒙德卷积
