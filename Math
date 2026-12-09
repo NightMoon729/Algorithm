@@ -1,32 +1,4 @@
 # 数论
-#### 判断质数
-```cpp
-//判断质数模板
-bool is_prime(int n) {
-    for (int i = 2; i * i <= n; i++) 
-        if (n % i == 0) return false;
-    return n >= 2; // 1 不是质数
-} // O (sqrt(n)) 
-
-
-//预处理是否为质数
-constexpr int MX = 1'000'001;
-bool is_prime[MX];
-vector<int> primes;
-auto init = [] {
-    ranges::fill(is_prime, true);
-    is_prime[0] = is_prime[1] = false;
-    for (int i = 2; i < MX; i++) {
-        if (is_prime[i]) {
-            primes.push_back(i);
-            for (i64 j = 1LL * i * i; j < MX; j += i) 
-                is_prime[j] = false; 
-        }
-    }
-    return 0;
-}(); // O(nloglogn)
-```
-
 #### 质因数分解
 ```cpp
 //质因数分解模板
@@ -181,7 +153,7 @@ for (i64 l = 0; l <= n; ) {
 } // O(sqrt(n))
 ```
 
-#### 大步小步算法
+#### 大步小步算法(BSGS)
 ```cpp
 //BSGS
 i64 babyStepGiantStep(i64 a, i64 b, i64 p, i64 k) {
@@ -257,7 +229,7 @@ struct fft {
 
     void idft(std::vector<std::complex<f64>>& a) { // 值转系数
         transform(a, omegaInv);
-        std::complex<f64> cn((f64)(n), 0);
+        std::complex<f64> cn(n, 0);
         for (int i = 0; i < a.size(); i++) a[i] /= cn;
     }
 };
@@ -272,7 +244,7 @@ std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& 
     for (int i = 0; i < m; i++) B[i] = std::complex<f64>((f64)b[i], 0);
 
     fft t(k);
-    t.dft(A), t.dft(B);
+    t.dft(A), t.dft(B); // 进行系数转值运算
     for (int i = 0; i < k; i++) A[i] *= B[i];
     t.idft(A);
 
