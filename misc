@@ -1,0 +1,22 @@
+#### 并归排序(求逆序对)
+``` cpp
+i64 mergeCount(std::vector<i64>& a) {
+    int n = a.size();
+    if (n <= 1) return 0;
+
+    std::vector left(a.begin(), a.begin() + n / 2);
+    std::vector right(a.begin() + n / 2, a.end());
+    i64 cnt = mergeCount(left) + mergeCount(right);
+
+    int l = 0, r = 0;
+    for (int i = 0; i < n; i++) {
+        if (l < left.size() && (r == right.size() || left[l] <= right[r])) {
+            a[i] = left[l++];
+        } else {
+            cnt += left.size() - l;
+            a[i] = right[r++];
+        }
+    }
+    return cnt;
+}
+```
