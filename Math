@@ -180,6 +180,44 @@ i64 babyStepGiantStep(i64 a, i64 b, i64 p, i64 k) {
 } // O(sqrt(n))
 ```
 
+#### 类欧几里得算法
+``` cpp
+i64 floorSum(i64 n, i64 m, i64 a, i64 b) { //
+    i64 res = 0;
+
+    if (a < 0) { // 负数归一，先把 a 拉到 [0, m)
+        i64 a2 = a % m + m;
+        res -= n * (n - 1) / 2 * ((a2 - a) / m);
+        a = a2;
+    }
+
+    if (b < 0) { // b 同理
+        i64 b2 = b % m + m;
+        res -= n * ((b2 - b) / m);
+        b = b2;
+    }
+
+    while (true) {
+        if (a >= m) { // 先把c的倍数提出来
+            res += n * (n - 1) / 2 * (a / m);
+            a %= m;
+        }
+
+        if (b >= m) { // 与上通理
+            res += n * (b / m);
+            b %= m;
+        }
+
+        i64 yMax = a * n + b; // y轴最大值
+        if (yMax < m) break; // 一个格子都没了
+        n = yMax / m; // 枚举j
+        b = yMax % m;
+        std::swap(m, a); // 翻转斜率
+    }
+    return res;
+}
+```
+
 #### 欧拉公式(计算弧度制角度)
 \[\boxed{e^{i\theta}=\cos\theta+i\sin\theta}\]
 
