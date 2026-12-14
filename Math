@@ -1,27 +1,4 @@
 # 数论
-#### 质因数分解
-```cpp
-//质因数分解模板
-std::vector<int> prime_factors[MX];
-int init = [] {
-    for (int i = 2; i < MX; i++)
-        if (prime_factors[i].empty()) // i 是质数
-            for (int j = i; j < MX; j += i)  // i 的倍数 j 有质因子 i
-                prime_factors[j].push_back(i);
-    return 0;
-}();
-
-// 最小质因数模板
-int lpf[MX];
-int init = [] {
-    for (int i = 2; i < MX; i++) 
-        if (lpf[i] == 0) 
-            for (int j = i; j < MX; j += i) 
-                if (lpf[j] == 0) lpf[j] = i; 
-    return 0;
-}(); // O(nloglogn)
-```
-
 #### 扩展欧几里得算法
 ```cpp
 //exgcd（可以求出二元一次不定方程的一个特解）
@@ -218,6 +195,33 @@ i64 floorSum(i64 n, i64 m, i64 a, i64 b) { //
 }
 ```
 
+#### 连分数展开
+``` cpp
+std::array<i64, 4> sqrtContinuedFraction(i64 n, i64 A) { // 计算根号A的近似值 (精度为1 / n)
+    i64 t = sqrtl(A);
+    i64 lp = 0, lq = 1, rp = 1, rq = 0;
+    i64 x = t, m = 0, d = 1;
+    bool flg = 1;
+    while (lq + rq <= n) {
+        i64 k = x;
+        if (flg) {
+            lp += k * rp;
+            lq += k * rq;
+        } else {
+            rp += k * lp;
+            rq += k * lq;
+        }
+
+        m = d * x - m;
+        d = (A - m * m) / d;
+        x = (t + m) / d;
+        flg ^= 1;
+    }
+
+    return {lp, lq, rp, rq};
+}
+```
+
 #### 欧拉公式(计算弧度制角度)
 \[\boxed{e^{i\theta}=\cos\theta+i\sin\theta}\]
 
@@ -297,14 +301,6 @@ std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& 
 ```cpp
 //快速幂组合数模板
 i64 F[MX], INV_F[MX];
-i64 qpow(i64 x, i64 n) {
-    i64 res = 1;
-    for (; n; n /= 2) {
-        if (n % 2) res = res * x % MOD;
-        x = x * x % MOD;
-    }
-    return res;
-}
 
 auto init = [] {
     F[0] = 1;
