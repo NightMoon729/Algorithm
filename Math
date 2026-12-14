@@ -1,4 +1,55 @@
 # 数论
+#### 判断质数
+```cpp
+//判断质数模板
+bool is_prime(int n) {
+    for (int i = 2; i * i <= n; i++) 
+        if (n % i == 0) return false;
+    return n >= 2; // 1 不是质数
+} // O (sqrt(n)) 
+
+
+//预处理是否为质数
+constexpr int MX = 1'000'001;
+bool is_prime[MX];
+vector<int> primes;
+auto init = [] {
+    ranges::fill(is_prime, true);
+    is_prime[0] = is_prime[1] = false;
+    for (int i = 2; i < MX; i++) {
+        if (is_prime[i]) {
+            primes.push_back(i);
+            for (i64 j = 1LL * i * i; j < MX; j += i) 
+                is_prime[j] = false; 
+        }
+    }
+    return 0;
+}(); // O(nloglogn)
+```
+
+#### 质因数分解
+```cpp
+//质因数分解模板
+std::vector<int> prime_factors[MX];
+int init = [] {
+    for (int i = 2; i < MX; i++)
+        if (prime_factors[i].empty()) // i 是质数
+            for (int j = i; j < MX; j += i)  // i 的倍数 j 有质因子 i
+                prime_factors[j].push_back(i);
+    return 0;
+}();
+
+// 最小质因数模板
+int lpf[MX];
+int init = [] {
+    for (int i = 2; i < MX; i++) 
+        if (lpf[i] == 0) 
+            for (int j = i; j < MX; j += i) 
+                if (lpf[j] == 0) lpf[j] = i; 
+    return 0;
+}(); // O(nloglogn)
+```
+
 #### 扩展欧几里得算法
 ```cpp
 //exgcd（可以求出二元一次不定方程的一个特解）
@@ -130,7 +181,7 @@ for (i64 l = 0; l <= n; ) {
 } // O(sqrt(n))
 ```
 
-#### 大步小步算法(BSGS)
+#### 大步小步算法
 ```cpp
 //BSGS
 i64 babyStepGiantStep(i64 a, i64 b, i64 p, i64 k) {
@@ -271,7 +322,7 @@ struct fft {
 
     void idft(std::vector<std::complex<f64>>& a) { // 值转系数
         transform(a, omegaInv);
-        std::complex<f64> cn(n, 0);
+        std::complex<f64> cn((f64)(n), 0);
         for (int i = 0; i < a.size(); i++) a[i] /= cn;
     }
 };
@@ -286,7 +337,7 @@ std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& 
     for (int i = 0; i < m; i++) B[i] = std::complex<f64>((f64)b[i], 0);
 
     fft t(k);
-    t.dft(A), t.dft(B); // 进行系数转值运算
+    t.dft(A), t.dft(B);
     for (int i = 0; i < k; i++) A[i] *= B[i];
     t.idft(A);
 
@@ -301,6 +352,14 @@ std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& 
 ```cpp
 //快速幂组合数模板
 i64 F[MX], INV_F[MX];
+i64 qpow(i64 x, i64 n) {
+    i64 res = 1;
+    for (; n; n /= 2) {
+        if (n % 2) res = res * x % MOD;
+        x = x * x % MOD;
+    }
+    return res;
+}
 
 auto init = [] {
     F[0] = 1;
@@ -332,9 +391,7 @@ i64 lucas(i64 n, i64 k, int mod) {
 
 #### 斯特林数
 ``` cpp
-// 普通递归版
-static constexpr int N = 100'000;
-static constexpr int K = 500;
+// 普通DP版
 int s[N + 1][K + 1];
 auto init = []() {
     s[0][0] = 1;
@@ -452,10 +509,10 @@ template <typename T>
 class XorBasis {
     vector<T> b;
 public:
-    XorBasis (i32 n) : b(n) {}
+    XorBasis (int n) : b(n) {}
 
     void insert(T x) {
-        for (i32 i = b.size() - 1; i >= 0; i--) {
+        for (int i = b.size() - 1; i >= 0; i--) {
             if (x >> i) {
                 if (b[i] == 0) {
                     b[i] = x;
@@ -468,7 +525,7 @@ public:
 
     T max_xor() {
         T res = {};
-        for (i32 i = b.size() - 1; i >= 0; i--)
+        for (int i = b.size() - 1; i >= 0; i--)
             res = max(res, res ^ b[i]);
         return res;
     }
