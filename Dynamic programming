@@ -1,5 +1,4 @@
 # 动态规划
-## 背包
 #### 多重背包
 ``` cpp
 // 二进制枚举优化多重背包
@@ -26,7 +25,7 @@ i64 boundedKnapsack(std::vector<int>& stocks, std::vector<int>& values, std::vec
             q.clear();
             for (int j = 0; j * w + rem <= maxW; j++) {
                 i64 t = f[j * w + rem] - 1LL * j * v;  // 取没有当前元素被影响的值
-                while (!q.empty() && t >= q.back().first) q.pop_back(); /
+                while (!q.empty() && t >= q.back().first) q.pop_back(); 
                 q.push_back({t, j}); 
                 f[j * w + rem] = q.front().first + 1LL * j * v; // 更新答案
                 if (j - q.front().second == num) q.pop_front(); // 窗口大小太大
@@ -39,14 +38,14 @@ i64 boundedKnapsack(std::vector<int>& stocks, std::vector<int>& values, std::vec
 
 #### 树上背包
 ``` cpp
-// 树上背包
-int treeKnapsackWeighted(std::vector<std::vector<int>>& g, std::vector<std::pair<int, int>>& items, int root, int maxW) {
+// 有依赖
+int treeKnapsackWeighted(std::vector<std::vector<int>>& g, std::vector<std::vector<int>>& items, int root, int maxW) {
     auto dfs = [&](this auto&& dfs, int u, int fa, std::vector<int>& preF) -> std::vector<int> {
         std::vector<int> f = preF;
-        std::vector<int> preFCur = preF; // 放到更新子树下面就是无依赖背包
+        std::vector<int> preFCur = preF;
         for (int v : g[u])
             if (v != fa) preFCur = dfs(v, u, preFCur);
-        auto [value, weight] = items[u];
+        auto value = items[fa][u], weight = (u == 0 ? 0 : 1);
         for (int j = maxW; j >= weight; --j)
             f[j] = std::max(f[j], preFCur[j - weight] + value); // j - weight保证的答案合法
         return f;
@@ -136,7 +135,7 @@ Matrix pow_mul(Matrix a, i64 n) {
             pre = merge(pre, moveEdge(subData[v], u, v, false)); // 把v加上去
         }
     };
-    // O(n))
+    // O(n) 
 ```
 
 #### 数位DP
@@ -183,4 +182,39 @@ std::vector<int> sos_dp(std::vector<int>& a) {
     }
     return f;
 } // O(n * 2 ^ n)
+```
+
+#### 斜率 / 凸包优化DP
+``` cpp
+struct vec {
+    i64 x, y;
+    vec sub(const vec& o) const { return {x - o.x, y - o.y}; } // 计算下标差值
+    i64 det(const vec& o) const { return x * o.y - y * o.x; } // 叉积公式
+    i64 dot(const vec& o) const { return x * o.x + y * o.y; } // 计算向量乘积
+};
+
+i64 convexHullTrick(std::vector<i64>& a, std::vector<i64>& b, std::vector<i64>& k, i64 c) {
+    std::vector<i64> f(a.size());
+    std::vector<vec> q;
+    q.push_back({b[0], f[0]}); // j=0 单独算
+    int n = 1;
+    for (int i = 1; i < a.size(); i++) { 
+        vec pi{a[i], k[i]}; // 和 i 相关的量写这里，没有就是 1
+        
+        int l = 0, r = m - 1; // ！如果转移方程是求 max，把 < 改成 >，即第一个下坡
+        while (l + 1 < r) { // 如果凸包具有单调性可以用双指针
+            int mid = (l + r) / 2;
+            if (pi.dot(q[mid]) < pi.dot(q[mid + 1])) r = mid;
+            else l = mid;
+        }
+        f[i] = pi.dot(q[l]) + c; // 更新答案
+
+        vec vj{b[i], f[i]}; 
+        while (n >= 2 && q[n - 1].sub(q[n - 2]).det(vj.sub(q[n - 1])) <= 0) {// max写>=
+            q.pop_back(), n--;
+        }
+        q.push_back(vj);
+    }
+    return f.back(); 
+}
 ```
