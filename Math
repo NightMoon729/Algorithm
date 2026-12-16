@@ -1,32 +1,3 @@
-# 数论
-#### 判断质数
-```cpp
-//判断质数模板
-bool is_prime(int n) {
-    for (int i = 2; i * i <= n; i++) 
-        if (n % i == 0) return false;
-    return n >= 2; // 1 不是质数
-} // O (sqrt(n)) 
-
-
-//预处理是否为质数
-constexpr int MX = 1'000'001;
-bool is_prime[MX];
-vector<int> primes;
-auto init = [] {
-    ranges::fill(is_prime, true);
-    is_prime[0] = is_prime[1] = false;
-    for (int i = 2; i < MX; i++) {
-        if (is_prime[i]) {
-            primes.push_back(i);
-            for (i64 j = 1LL * i * i; j < MX; j += i) 
-                is_prime[j] = false; 
-        }
-    }
-    return 0;
-}(); // O(nloglogn)
-```
-
 #### 质因数分解
 ```cpp
 //质因数分解模板
@@ -347,7 +318,6 @@ std::vector<int> polyConvFFT(const std::vector<int>& a, const std::vector<int>& 
 }
 ```
 
-# 组合数学
 #### 快速幂
 ```cpp
 //快速幂组合数模板
@@ -454,7 +424,6 @@ auto init = [] {
 }; //O(n)
 ```
 
-# 线性代数
 #### 高斯消元
 ```cpp
 //高斯消元
@@ -532,7 +501,6 @@ public:
 }; // O(n)
 ```
 
-# 计算几何
 #### 凸包
 ``` cpp
 struct Vec {
